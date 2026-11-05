@@ -5,6 +5,11 @@
 # This file must be saved as UTF-8.
 # Restart the server after editing.
 
+# ---------- Auto update ----------
+update:
+  notify: "&6[HotelsX] &eVersion &f{latest} &eis available (current &f{current}&e). Download: &f{url}"
+  downloaded: "&a[HotelsX] &f{latest} &ahas been downloaded to &f{path}&a. Restart the server to apply."
+
 # ---------- Common ----------
 common:
   player_only: "&cThis command can only be run by a player"

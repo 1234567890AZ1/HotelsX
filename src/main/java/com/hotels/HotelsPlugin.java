@@ -39,6 +39,7 @@ import com.hotels.model.RoomCollection;
 import com.hotels.preset.PresetManager;
 import com.hotels.selection.SelectionManager;
 import com.hotels.shop.ShopService;
+import com.hotels.update.UpdateChecker;
 import com.hotels.storage.EscrowStorage;
 import com.hotels.storage.BookingStorage;
 import com.hotels.storage.PresetStorage;
@@ -77,6 +78,7 @@ public class HotelsPlugin extends JavaPlugin {
     private com.hotels.booking.BookingService bookingService;
     private com.hotels.analytics.AutoPricingService autoPricingService;
     private DepositService depositService;
+    private UpdateChecker updateChecker;
     private Lang lang;
     private boolean debugMode;
     private boolean elevatorEnabled;
@@ -117,6 +119,7 @@ public class HotelsPlugin extends JavaPlugin {
         this.bookingService = new com.hotels.booking.BookingService(this);
         this.autoPricingService = new com.hotels.analytics.AutoPricingService(this);
         this.depositService = new DepositService(this);
+        this.updateChecker = new UpdateChecker(this);
         this.elevatorEnabled = getConfig().getBoolean("elevator.enabled", false);
 
         // 加载数据
@@ -166,6 +169,10 @@ public class HotelsPlugin extends JavaPlugin {
         this.webServer = new WebServer(this);
         webServer.start();
 
+        // 自动更新检查：独立守护线程，不阻塞主线程；管理员上线时补发提示
+        getServer().getPluginManager().registerEvents(updateChecker, this);
+        updateChecker.start();
+
         getLogger().info("Hotels 已启用 - 酒店房间管理系统");
         getLogger().info("已加载 " + roomStorage.getRoomCount() + " 个房间");
     }
@@ -194,6 +201,9 @@ public class HotelsPlugin extends JavaPlugin {
         }
         if (webServer != null) {
             webServer.stop();
+        }
+        if (updateChecker != null) {
+            updateChecker.stop();
         }
         if (roomStorage != null) {
             roomStorage.saveAll();

@@ -177,3 +177,15 @@ protection:
   entity-protection: true
   # 门禁系统：房间内的门/活板门/栅栏门只有房主和入住客人可以打开
   door-protection: true
+
+# 自动更新（查询 Modrinth 正式版版本号）
+update:
+  # 是否启用更新检查（后台异步执行，不阻塞服务器）
+  enabled: true
+  # 检查间隔（小时），最小 1
+  check-interval-hours: 6
+  # 发现新版本时自动下载 jar 到 plugins/HotelsX/update/，需重启服务器后生效
+  # 只下载到独立目录，不会替换正在运行的插件文件
+  auto-download: true
+  # 是否在有权限（hotels.admin）的管理员上线时提示新版本
+  notify-admins: true

@@ -5,6 +5,11 @@
 # 本文件必须以 UTF-8 编码保存，否则中文会乱码。
 # 修改后需重启服务器生效。
 
+# ---------- 自动更新 ----------
+update:
+  notify: "&6[HotelsX] &e发现新版本 &f{latest}&7（当前 &f{current}&7）。下载地址: &f{url}"
+  downloaded: "&a[HotelsX] &f{latest} &a已下载到 &f{path}&a，重启服务器后生效"
+
 # ---------- 通用 ----------
 common:
   player_only: "&c该命令只能由玩家执行"
