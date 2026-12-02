@@ -35,6 +35,14 @@ checkin:
   welcome-actionbar: true  # 底部 ActionBar 提示
   welcome-sound: true      # 播放升级音效
 
+# 房卡
+# 入住时自动发放一张房卡：右键传送回房间，潜行+右键查看房间信息，退房自动回收
+room-card:
+  # 是否启用房卡功能
+  enabled: true
+  # 房卡物品材质（PAPER / TRIPWIRE_HOOK / GOLD_NUGGET 等）
+  item: PAPER
+
 # 经济系统设置
 economy:
   # 托管模式：开启后房主收益进入"待提现余额"，需通过 Web 面板或 /ht claim 提现到钱包

@@ -24,12 +24,14 @@
  */
 package com.hotels;
 
+import com.hotels.card.RoomCardService;
 import com.hotels.command.HotelsCommand;
 import com.hotels.i18n.Lang;
 import com.hotels.listener.ChatInputHandler;
 import com.hotels.listener.DoorGuardListener;
 import com.hotels.listener.ElevatorListener;
 import com.hotels.listener.GUIListener;
+import com.hotels.listener.RoomCardListener;
 import com.hotels.listener.RoomGuardListener;
 import com.hotels.listener.RoomProtectListener;
 import com.hotels.listener.SelectionListener;
@@ -78,6 +80,7 @@ public class HotelsPlugin extends JavaPlugin {
     private com.hotels.booking.BookingService bookingService;
     private com.hotels.analytics.AutoPricingService autoPricingService;
     private DepositService depositService;
+    private RoomCardService roomCardService;
     private UpdateChecker updateChecker;
     private Lang lang;
     private boolean debugMode;
@@ -119,6 +122,7 @@ public class HotelsPlugin extends JavaPlugin {
         this.bookingService = new com.hotels.booking.BookingService(this);
         this.autoPricingService = new com.hotels.analytics.AutoPricingService(this);
         this.depositService = new DepositService(this);
+        this.roomCardService = new RoomCardService(this);
         this.updateChecker = new UpdateChecker(this);
         this.elevatorEnabled = getConfig().getBoolean("elevator.enabled", false);
 
@@ -155,6 +159,7 @@ public class HotelsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new RoomProtectListener(this), this);
         getServer().getPluginManager().registerEvents(new ElevatorListener(this), this);
         getServer().getPluginManager().registerEvents(new DoorGuardListener(this), this);
+        getServer().getPluginManager().registerEvents(new RoomCardListener(this), this);
         // 店面容器自动发现 + 上线补发（仅当店面系统启用时注册）
         if (getConfig().getBoolean("shop.enabled", true)) {
             getServer().getPluginManager().registerEvents(shopContainerListener, this);
@@ -240,6 +245,7 @@ public class HotelsPlugin extends JavaPlugin {
     public com.hotels.booking.BookingService getBookingService() { return bookingService; }
     public com.hotels.analytics.AutoPricingService getAutoPricingService() { return autoPricingService; }
     public DepositService getDepositService() { return depositService; }
+    public RoomCardService getRoomCardService() { return roomCardService; }
     public ShopService getShopService() { return shopService; }
     public PresetManager getPresetManager() { return presetManager; }
     public SelectionManager getSelectionManager() { return selectionManager; }

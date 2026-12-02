@@ -164,6 +164,9 @@ public class CheckinHandler {
         plugin.getLang().send(player, "checkin.success", "room", room.getName());
         plugin.getLang().send(player, "checkin.checkout_hint");
 
+        // 发放房卡（右键传送回房间）
+        plugin.getRoomCardService().give(player, room);
+
         // 欢迎效果（标题 / ActionBar / 音效，可在 config.yml 关闭）
         sendWelcomeEffects(player, room);
 
@@ -309,6 +312,8 @@ public class CheckinHandler {
 
         plugin.log(player, "成功退房: " + room.getName() + " (ID: " + room.getId() + ")");
         plugin.getLang().send(player, "checkin.checkout_success", "room", room.getName());
+        // 回收该房间的房卡
+        plugin.getRoomCardService().remove(player, room.getId());
         if (refund > 0) {
             plugin.getLang().send(player, "checkin.early_refund", "amount", plugin.getEconomyManager().format(refund));
         }
@@ -399,6 +404,11 @@ public class CheckinHandler {
                 String guestName = room.getCurrentGuestName();
                 // 押金结算（到期自动退房同样检测房间是否被改动）
                 plugin.getDepositService().settle(guestUUID, guestName, room);
+                // 客人若在线，立即回收房卡；离线则在其下次上线时清理
+                Player onlineGuest = Bukkit.getPlayer(guestUUID);
+                if (onlineGuest != null) {
+                    plugin.getRoomCardService().remove(onlineGuest, room.getId());
+                }
                 room.setCurrentGuest(null);
                 room.setCurrentGuestName(null);
                 room.setStatus(HotelRoom.RoomStatus.AVAILABLE);

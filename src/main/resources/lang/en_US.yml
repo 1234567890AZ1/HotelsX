@@ -260,6 +260,21 @@ deposit:
 restore:
   notify_owner: "&7Room &e{room} &7was automatically restored after checkout (&e{count} &7blocks)"
 
+# ---------- Room card ----------
+roomcard:
+  item_name: "&6&lRoom Card &7- &f{room}"
+  lore:
+    - "&7Room: &f{room}"
+    - "&7Right click: teleport back to the room"
+    - "&7Sneak + right click: view room info"
+    - "&8Collected automatically on checkout"
+  given: "&aRoom card received - right click to teleport back"
+  removed: "&7Room card collected"
+  invalid: "&cThis room card is no longer valid"
+  teleported: "&aTeleported back to &e{room}"
+  info: "&7Room: &e{room} &7(ID: &f{id}&7)"
+  keep: "&cRoom cards cannot be dropped; they are collected on checkout"
+
 # ---------- Booking ----------
 booking:
   disabled: "&cBooking is currently disabled on this server"

@@ -677,6 +677,7 @@ public class GUIListener implements Listener {
                     // 踢人也属于正常退房：先按损坏情况结算押金，避免押金被后续住客继承
                     plugin.getDepositService().settle(targetRoom.getCurrentGuest(), guestName, targetRoom);
                     if (guest != null && guest.isOnline()) {
+                        plugin.getRoomCardService().remove(guest, targetRoom.getId());
                         plugin.getLang().send(guest, "listener.gui.kicked_by_owner", "room", targetRoom.getName());
                     }
                     targetRoom.setCurrentGuest(null);

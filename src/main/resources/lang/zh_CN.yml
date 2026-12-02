@@ -260,6 +260,21 @@ deposit:
 restore:
   notify_owner: "&7房间 &e{room} &7退房后已自动恢复原状，共还原 &e{count} &7个方块"
 
+# ---------- 房卡 ----------
+roomcard:
+  item_name: "&6&l房卡 &7- &f{room}"
+  lore:
+    - "&7房间: &f{room}"
+    - "&7右键: 传送回房间"
+    - "&7潜行+右键: 查看房间信息"
+    - "&8退房后自动回收"
+  given: "&a已获得房卡，右键即可传送回房间"
+  removed: "&7房卡已回收"
+  invalid: "&c这张房卡已失效"
+  teleported: "&a已传送回房间 &e{room}"
+  info: "&7房间: &e{room} &7(ID: &f{id}&7)"
+  keep: "&c房卡不能丢弃，退房时会自动回收"
+
 # ---------- 预订 ----------
 booking:
   disabled: "&c本服暂未开放预订功能"
