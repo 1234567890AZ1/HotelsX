@@ -100,6 +100,9 @@ public class HotelsPlugin extends JavaPlugin {
         // 保存默认配置
         saveDefaultConfig();
 
+        // 加载 GUI 图标自定义配置（gui.yml）
+        com.hotels.gui.GuiItemResolver.reload(this);
+
         // 初始化语言包：必须早于其它管理器，因为它们的构造可能就要用到文案
         this.lang = new Lang(this);
         this.lang.load();
@@ -256,6 +259,22 @@ public class HotelsPlugin extends JavaPlugin {
     public Lang getLang() { return lang; }
 
     public boolean isDebugMode() { return debugMode; }
+
+    /**
+     * 判断某个世界是否允许创建/入住房间。
+     *
+     * <p>未启用白名单、或启用但列表为空时一律放行，避免配置疏漏导致全服不可用。</p>
+     */
+    public boolean isWorldAllowed(String worldName) {
+        if (worldName == null) return false;
+        if (!getConfig().getBoolean("world-whitelist.enabled", false)) return true;
+        java.util.List<String> worlds = getConfig().getStringList("world-whitelist.worlds");
+        if (worlds.isEmpty()) return true;
+        for (String allowed : worlds) {
+            if (allowed != null && allowed.equalsIgnoreCase(worldName)) return true;
+        }
+        return false;
+    }
 
     public void setDebugMode(boolean debugMode) { this.debugMode = debugMode; }
 

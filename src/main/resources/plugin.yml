@@ -6,7 +6,7 @@ folia-supported: true
 authors: ['1234567890AZ2']
 description: '玩家圈地创建酒店房间，支持入住/租赁、上锁、经济系统的酒店管理插件'
 website: 'https://qm.qq.com/q/Ub0FJXfWSI'
-soft-depend: ['Vault']
+soft-depend: ['Vault', 'CraftEngine']
 commands:
     hotels:
         description: '酒店系统主命令'

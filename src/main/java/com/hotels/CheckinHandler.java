@@ -50,6 +50,12 @@ public class CheckinHandler {
      * 尝试入住房间
      */
     public void attemptCheckin(Player player, HotelRoom room) {
+        // 世界白名单：历史房间所在世界若已被禁用，不再允许入住
+        if (!plugin.isWorldAllowed(room.getWorldName())) {
+            plugin.getLang().send(player, "checkin.world_not_allowed");
+            return;
+        }
+
         // 检查房间状态
         if (!room.isAvailable()) {
             plugin.getLang().send(player, "checkin.room_unavailable");

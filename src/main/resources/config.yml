@@ -21,8 +21,13 @@ max-collections-per-player: 5
 # 房间最大区域大小（方块数）
 max-room-volume: 50000
 
-# 是否允许跨世界创建
-allow-cross-world: false
+# 世界白名单：只有列出的世界允许创建并入住房间
+world-whitelist:
+  # 是否启用（关闭时所有世界都可创建）
+  enabled: false
+  # 允许的世界名（Bukkit 世界名，不是显示名）
+  worlds:
+    - world
 
 # 入住相关
 checkin:

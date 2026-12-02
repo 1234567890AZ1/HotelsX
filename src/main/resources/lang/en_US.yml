@@ -40,6 +40,7 @@ command:
     usage: "&cUsage: /ht create <room name>"
     no_selection: "&cSelect two opposite corners with the wand first"
     cross_world: "&cBoth points must be in the same world"
+    world_not_allowed: "&cRooms cannot be created in this world"
     overlap: "&cThis area overlaps an existing room"
     name_too_long: "&cRoom names are limited to 32 characters"
     success: "&aRoom &e{name} &acreated!"
@@ -223,6 +224,7 @@ command:
 
 # ---------- Check-in and check-out ----------
 checkin:
+  world_not_allowed: "&cThis world does not allow hotel stays"
   room_unavailable: "&cThis room is currently unavailable"
   room_locked: "&cThis room is locked"
   own_room: "&cYou cannot check in to your own room"

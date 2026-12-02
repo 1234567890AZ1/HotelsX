@@ -1,0 +1,25 @@
+# ============================================
+# HotelsX GUI 图标自定义
+# ============================================
+# material 支持两种写法：
+#   1. 原版材质名，例如 OAK_DOOR / BELL / PAPER
+#   2. CraftEngine 自定义物品，例如 craftengine:hotelsx:key_card
+#      需要服务器安装 CraftEngine；未安装或物品 ID 不存在时自动回退原版材质
+#
+# 修改后执行 /ht admin reload 或重启服务器生效。
+
+menu:
+  main:
+    # 装饰边框：檐口 / 立柱 / 中庭
+    rail: ORANGE_STAINED_GLASS_PANE
+    post: BROWN_STAINED_GLASS_PANE
+    field: BLACK_STAINED_GLASS_PANE
+    # 功能图标
+    bell: BELL
+    my_rooms: OAK_DOOR
+    browse: COMPASS
+    create: EMERALD_BLOCK
+    overview: OAK_SIGN
+    collection: CHEST
+    help: BOOK
+    ranking: GOLD_BLOCK

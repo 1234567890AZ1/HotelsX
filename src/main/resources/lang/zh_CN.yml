@@ -40,6 +40,7 @@ command:
     usage: "&c用法: /ht create <房间名称>"
     no_selection: "&c请先使用木斧选择区域的两个对角点"
     cross_world: "&c两个点必须在同一个世界"
+    world_not_allowed: "&c该世界不允许创建房间"
     overlap: "&c该区域与其他房间重叠"
     name_too_long: "&c房间名称最长 32 个字符"
     success: "&a房间 &e{name} &a创建成功！"
@@ -223,6 +224,7 @@ command:
 
 # ---------- 入住与退房 ----------
 checkin:
+  world_not_allowed: "&c该世界不允许入住酒店"
   room_unavailable: "&c该房间当前不可用"
   room_locked: "&c该房间已上锁"
   own_room: "&c你不能入住自己的房间"

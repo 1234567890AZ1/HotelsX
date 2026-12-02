@@ -256,6 +256,11 @@ public class HotelsCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
+        if (!plugin.isWorldAllowed(p1.getWorld().getName())) {
+            plugin.getLang().send(player, "command.create.world_not_allowed");
+            return;
+        }
+
         if (plugin.getRoomStorage().isOverlapping(
                 p1.getWorld().getName(),
                 p1.getX(), p1.getY(), p1.getZ(),
@@ -625,6 +630,8 @@ public class HotelsCommand implements CommandExecutor, TabCompleter {
             case "reload":
                 plugin.reloadConfig();
                 plugin.getRoomStorage().loadAll();
+                // 重载 GUI 图标自定义配置
+                com.hotels.gui.GuiItemResolver.reload(plugin);
                 plugin.log(player, "管理员重新加载配置和房间数据");
                 plugin.getLang().send(player, "command.admin.reload_success");
                 plugin.getLang().send(player, "command.admin.reload_hint");
