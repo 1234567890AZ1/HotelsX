@@ -112,10 +112,11 @@ public class CheckinHandler {
                         player.getUniqueId().toString(), player.getName(),
                         depositAmount, room.getId(), room.getName(),
                         "押金扣押: " + room.getName());
-                plugin.getDepositService().hold(room, player.getUniqueId(), depositAmount);
                 plugin.getLang().send(player, "checkin.deposit_held",
                         "amount", economy.format(depositAmount));
             }
+            // 无押金时也要建立快照，供退房自动还原装修使用（服务内部会判断开关）
+            plugin.getDepositService().hold(room, player.getUniqueId(), depositAmount);
 
             // 给房主付款（支持托管模式：收益进入待提现余额）
             OfflinePlayer ownerPlayer = Bukkit.getOfflinePlayer(room.getOwner());

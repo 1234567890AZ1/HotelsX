@@ -253,7 +253,12 @@ checkin:
 deposit:
   refunded: "&a押金 &6{amount} &a已全额退还"
   forfeit: "&c房间存在损坏，押金 &6{amount} &c已赔付给房主"
+  partial_refund: "&e房间有 &c{percent}% &e方块被改动，押金退还 &6{refund}&e，扣除 &6{forfeit}"
   notify_owner_forfeit: "&e{player} &c损坏了你的房间 &e{room}&c，押金 &6{amount} &c已赔付给你"
+
+# ---------- 退房自动还原 ----------
+restore:
+  notify_owner: "&7房间 &e{room} &7退房后已自动恢复原状，共还原 &e{count} &7个方块"
 
 # ---------- 预订 ----------
 booking:

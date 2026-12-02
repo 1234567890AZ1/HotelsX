@@ -253,7 +253,12 @@ checkin:
 deposit:
   refunded: "&aDeposit &6{amount} &arefunded in full"
   forfeit: "&cRoom damage detected, deposit &6{amount} &cpaid to the owner"
+  partial_refund: "&e{percent}% &eof the room blocks were changed; deposit refunded &6{refund}&e, deducted &6{forfeit}"
   notify_owner_forfeit: "&e{player} &cdamaged your room &e{room}&c; deposit &6{amount} &ccompensated to you"
+
+# ---------- Auto restore on checkout ----------
+restore:
+  notify_owner: "&7Room &e{room} &7was automatically restored after checkout (&e{count} &7blocks)"
 
 # ---------- Booking ----------
 booking:
