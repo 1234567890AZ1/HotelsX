@@ -1,6 +1,6 @@
 # HotelsX（别名 StayX） - 酒店房间管理系统
 
-一个 Bukkit/Spigot/Paper 插件，玩家可以圈地创建酒店房间，其他玩家可以付费入住。
+一个 Bukkit/Spigot/Paper 酒店房间插件：玩家圈地创建房间、定价出租，其他玩家付费入住，支持上锁密码、限时租期、押金、预订、房卡与 Vault 经济。
 
 命令为 `/hotels`，别名 `/ht`、`/stayx`（三者等价）。StayX 是 HotelsX 的对外别名，主名与数据目录保持不变。
 

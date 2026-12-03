@@ -4,7 +4,7 @@ main: com.hotels.HotelsPlugin
 api-version: '1.21'
 folia-supported: true
 authors: ['1234567890AZ2']
-description: '玩家圈地创建酒店房间，支持入住/租赁、上锁、经济系统的酒店管理插件'
+description: '圈地建酒店的 Bukkit 插件：定价出租、上锁设密、限时入住、押金与预订、Vault 经济与完整 GUI'
 website: 'https://qm.qq.com/q/Ub0FJXfWSI'
 soft-depend: ['Vault', 'CraftEngine']
 commands:

@@ -1,6 +1,6 @@
 # Summary（粘贴到 Modrinth 的 Summary 字段，上限 256 字符）
 
-把任意区域变成可入住的酒店房间：圈地选区、上锁与密码、房主定价、限时租期、Vault 经济、五星评分、装修预设与完整 GUI 菜单。 Turn any region into a rentable hotel room: region selection, locks & passwords, owner-set prices, timed stays, Vault economy, star ratings, decoration presets and a full GUI.
+圈地建酒店：玩家用木斧划出房间，定价出租、上锁设密、限时入住，支持 Vault 经济、评分、押金、预订与房卡。 Region-based hotel plugin: claim a room, set the price, rent it by the minute — Vault economy, ratings, deposits, bookings, room cards and a full GUI.
 
 ---
 
