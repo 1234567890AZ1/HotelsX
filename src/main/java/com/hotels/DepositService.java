@@ -39,8 +39,10 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -50,7 +52,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>入住时扣押金并对房间区域做一次方块/容器快照；退房时对比快照：
  * <ul>
  *   <li>按被改动方块占房间总方块的比例，计算应退押金比例（支持容差与最低退还比例）；</li>
- *   <li>结算完成后，按快照把房间方块逐格还原（分批执行，避免卡主线程）。</li>
+ *   <li>结算完成后，按快照把房间方块逐格还原，并清空房间内所有容器的内容（分批执行，避免卡主线程）。</li>
  * </ul>
  *
  * <p>快照仅保存在内存中（服务器重启后当前住客的押金按全额退还处理，且不再还原），
@@ -64,6 +66,7 @@ public class DepositService {
         Map<String, Material> blocks;              // null = 未做改动检测
         Map<String, String> blockData;             // null = 未做还原快照（坐标 → BlockData 字符串）
         Map<String, Map<String, Integer>> items;   // null = 未做容器检测（坐标 → 物品类型→数量）
+        List<String> containers;                   // null = 未做清空容器（容器坐标列表）
         int total;                                 // 快照覆盖的方块总数
     }
 
@@ -90,7 +93,8 @@ public class DepositService {
     public void hold(HotelRoom room, UUID guestUuid, double amount) {
         if (guestUuid == null) return;
         boolean restoreEnabled = isRestoreEnabled();
-        if (amount <= 0 && !restoreEnabled) return;
+        boolean clearEnabled = isClearContainersEnabled();
+        if (amount <= 0 && !restoreEnabled && !clearEnabled) return;
 
         Hold hold = new Hold();
         hold.amount = Math.max(0, amount);
@@ -99,15 +103,18 @@ public class DepositService {
         // 改动检测：收取押金且体积未超限
         boolean wantBlocks = amount > 0
                 && volume <= plugin.getConfig().getInt("deposit.max-volume", 20000);
+        int maxVolume = plugin.getConfig().getInt("restore.max-volume", 20000);
         // 还原快照：开启自动还原且体积未超限
-        boolean wantData = restoreEnabled
-                && volume <= plugin.getConfig().getInt("restore.max-volume", 20000);
+        boolean wantData = restoreEnabled && volume <= maxVolume;
+        // 清空容器：开启清空且体积未超限
+        boolean wantClear = clearEnabled && volume <= maxVolume;
 
         World world = Bukkit.getWorld(room.getWorldName());
-        if (world != null && (wantBlocks || wantData)) {
+        if (world != null && (wantBlocks || wantData || wantClear)) {
             hold.blocks = wantBlocks ? new HashMap<>() : null;
             hold.blockData = wantData ? new HashMap<>() : null;
             hold.items = wantBlocks ? new HashMap<>() : null;
+            hold.containers = wantClear ? new ArrayList<>() : null;
             snapshot(room, world, hold);
         }
         holds.put(holdKey(room, guestUuid), hold);
@@ -138,10 +145,8 @@ public class DepositService {
             settleMoney(hold, refund, forfeit, damagePercent, changed, guestUuid, guestName, room);
         }
 
-        // 4) 自动还原装修（必须在统计完成后进行，否则损坏会被抹掉）
-        if (hold.blockData != null && !hold.blockData.isEmpty()) {
-            startRestore(room, hold.blockData);
-        }
+        // 4) 退房清理：还原装修并清空容器（必须在统计完成后进行，否则损坏会被抹掉）
+        startCleanup(room, hold);
         return refund;
     }
 
@@ -202,6 +207,10 @@ public class DepositService {
         return plugin.getConfig().getBoolean("restore.enabled", true);
     }
 
+    private boolean isClearContainersEnabled() {
+        return plugin.getConfig().getBoolean("restore.clear-containers", true);
+    }
+
     private static String holdKey(HotelRoom room, UUID guestUuid) {
         return room.getId() + "|" + guestUuid;
     }
@@ -248,8 +257,16 @@ public class DepositService {
                     if (hold.blockData != null) {
                         hold.blockData.put(key, block.getBlockData().getAsString());
                     }
-                    if (hold.items != null && block.getState() instanceof Container) {
-                        hold.items.put(key, itemFingerprint((Container) block.getState()));
+                    if (hold.items != null || hold.containers != null) {
+                        org.bukkit.block.BlockState state = block.getState();
+                        if (state instanceof Container) {
+                            if (hold.items != null) {
+                                hold.items.put(key, itemFingerprint((Container) state));
+                            }
+                            if (hold.containers != null) {
+                                hold.containers.add(key);
+                            }
+                        }
                     }
                     hold.total++;
                 }
@@ -299,22 +316,37 @@ public class DepositService {
         return fp;
     }
 
-    // ===== 自动还原 =====
+    // ===== 退房清理：还原装修 + 清空容器 =====
 
-    /** 把快照列表转成分批还原任务 */
-    private void startRestore(HotelRoom room, Map<String, String> blockData) {
-        List<Map.Entry<String, String>> list = new ArrayList<>(blockData.entrySet());
+    /**
+     * 把快照转成分批清理任务。
+     *
+     * <p>方块先按快照还原，再清空容器内容：如果住客把箱子敲掉换成别的方块，
+     * 还原后该位置重新变回箱子，此时再清空才能保证里面是空的。</p>
+     */
+    private void startCleanup(HotelRoom room, Hold hold) {
+        boolean restore = hold.blockData != null && !hold.blockData.isEmpty();
+        boolean clear = isClearContainersEnabled()
+                && hold.containers != null && !hold.containers.isEmpty();
+        if (!restore && !clear) return;
+
+        Set<String> merged = new LinkedHashSet<>();
+        if (restore) merged.addAll(hold.blockData.keySet());
+        if (clear) merged.addAll(hold.containers);
+
+        List<String> list = new ArrayList<>(merged);
         int perTick = Math.max(1, plugin.getConfig().getInt("restore.blocks-per-tick", 1000));
-        restoreBatch(room, list, 0, perTick);
+        cleanupBatch(room, list, hold.blockData, restore, clear, 0, perTick);
     }
 
     /**
-     * 分批还原方块。
+     * 分批执行清理。
      *
      * <p>每批通过 {@link SchedulerCompat#runOnRegion} 调度到房间所在区域线程，
      * 兼容 Folia 的区域线程模型；批次之间间隔 1 tick，避免一次性改写大量方块造成卡顿。</p>
      */
-    private void restoreBatch(HotelRoom room, List<Map.Entry<String, String>> list, int from, int perTick) {
+    private void cleanupBatch(HotelRoom room, List<String> list, Map<String, String> blockData,
+                              boolean restore, boolean clear, int from, int perTick) {
         World world = Bukkit.getWorld(room.getWorldName());
         if (world == null || from >= list.size()) return;
 
@@ -322,30 +354,54 @@ public class DepositService {
         Location center = new Location(world, room.getX1(), room.getY1(), room.getZ1());
         SchedulerCompat.runOnRegion(plugin, center, () -> {
             for (int i = from; i < to; i++) {
-                Map.Entry<String, String> e = list.get(i);
-                int[] pos = parseKey(e.getKey());
+                String key = list.get(i);
+                int[] pos = parseKey(key);
                 if (pos == null) continue;
-                try {
-                    world.getBlockAt(pos[0], pos[1], pos[2])
-                            .setBlockData(Bukkit.createBlockData(e.getValue()), false);
-                } catch (IllegalArgumentException ignored) {
-                    // 方块数据在服务端版本升级后可能失效，跳过该格
+                Block block = world.getBlockAt(pos[0], pos[1], pos[2]);
+
+                if (restore) {
+                    String data = blockData.get(key);
+                    if (data != null) {
+                        try {
+                            block.setBlockData(Bukkit.createBlockData(data), false);
+                            // 还原后重新取方块，确保容器判定基于新状态
+                            block = world.getBlockAt(pos[0], pos[1], pos[2]);
+                        } catch (IllegalArgumentException ignored) {
+                            // 方块数据在服务端版本升级后可能失效，跳过该格
+                        }
+                    }
+                }
+
+                if (clear) {
+                    org.bukkit.block.BlockState state = block.getState();
+                    if (state instanceof Container) {
+                        ((Container) state).getInventory().clear();
+                    }
                 }
             }
             if (to < list.size()) {
-                SchedulerCompat.runTaskLater(plugin, () -> restoreBatch(room, list, to, perTick), 1L);
+                SchedulerCompat.runTaskLater(plugin,
+                        () -> cleanupBatch(room, list, blockData, restore, clear, to, perTick), 1L);
             } else {
-                onRestoreDone(room, list.size());
+                onCleanupDone(room, list.size(), restore, clear);
             }
         });
     }
 
-    private void onRestoreDone(HotelRoom room, int count) {
-        plugin.log(null, "房间 " + room.getName() + " 已自动还原 " + count + " 格");
+    private void onCleanupDone(HotelRoom room, int count, boolean restore, boolean clear) {
+        StringBuilder log = new StringBuilder("房间 ").append(room.getName()).append(" 退房清理完成");
+        if (restore) log.append("，还原 ").append(count).append(" 格");
+        if (clear) log.append("，容器已清空");
+        plugin.log(null, log.toString());
+
         Player owner = Bukkit.getPlayer(room.getOwner());
-        if (owner != null && owner.isOnline()) {
+        if (owner == null || !owner.isOnline()) return;
+        if (restore) {
             owner.sendMessage(plugin.getLang().get("restore.notify_owner",
                     "room", room.getName(), "count", String.valueOf(count)));
+        } else if (clear) {
+            owner.sendMessage(plugin.getLang().get("restore.notify_containers",
+                    "room", room.getName()));
         }
     }
 

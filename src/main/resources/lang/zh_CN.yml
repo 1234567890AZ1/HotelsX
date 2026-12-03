@@ -261,6 +261,7 @@ deposit:
 # ---------- 退房自动还原 ----------
 restore:
   notify_owner: "&7房间 &e{room} &7退房后已自动恢复原状，共还原 &e{count} &7个方块"
+  notify_containers: "&7房间 &e{room} &7退房后容器已清空"
 
 # ---------- 房卡 ----------
 roomcard:

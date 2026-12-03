@@ -261,6 +261,7 @@ deposit:
 # ---------- Auto restore on checkout ----------
 restore:
   notify_owner: "&7Room &e{room} &7was automatically restored after checkout (&e{count} &7blocks)"
+  notify_containers: "&7Containers in room &e{room} &7were emptied after checkout"
 
 # ---------- Room card ----------
 roomcard:

@@ -121,8 +121,6 @@ public class CheckinHandler {
                 plugin.getLang().send(player, "checkin.deposit_held",
                         "amount", economy.format(depositAmount));
             }
-            // 无押金时也要建立快照，供退房自动还原装修使用（服务内部会判断开关）
-            plugin.getDepositService().hold(room, player.getUniqueId(), depositAmount);
 
             // 给房主付款（支持托管模式：收益进入待提现余额）
             OfflinePlayer ownerPlayer = Bukkit.getOfflinePlayer(room.getOwner());
@@ -149,6 +147,10 @@ public class CheckinHandler {
 
             plugin.log(player, "经济交易: 支付 " + currentPrice + " 给房主 " + room.getOwnerName());
         }
+
+        // 建立退房快照：无论是否装经济插件都要做，
+        // 退房时需要按它还原装修、清空容器并结算押金（服务内部会判断各项开关）
+        plugin.getDepositService().hold(room, player.getUniqueId(), depositAmount);
 
         // 执行入住
         room.setCurrentGuest(player.getUniqueId());
