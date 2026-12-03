@@ -35,3 +35,6 @@ Thumbs.db
 # Bukkit/Paper
 plugins/
 *.jar
+
+# Version archive: the historical release jars under Hotels/ are tracked on purpose
+!Hotels/*.jar
