@@ -50,9 +50,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 自动更新检查：定期向 Modrinth 查询正式版版本号，发现新版本时
+ * 自动更新检查：定期向 Modrinth 查询**正式版**版本号，发现新版本时
  * 在控制台提示、通知有权限的管理员，并按配置把新 jar 下载到
- * {@code plugins/HotelsX/update/} 目录（需重启服务器后才会生效）。
+ * {@code plugins/HotelsX/update/} 目录，插件禁用时替换当前插件包（重启后生效）。
  *
  * <p>所有网络与磁盘操作都在独立的守护线程中执行，不会阻塞服务器主线程；
  * Folia 与 Paper 同样适用。下载文件带大小上限，避免异常响应写满磁盘。</p>
@@ -77,6 +77,7 @@ public class UpdateChecker implements Listener {
     private static final Pattern P_URL = Pattern.compile("\"url\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern P_FILENAME = Pattern.compile("\"filename\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern P_SHA512 = Pattern.compile("\"sha512\"\\s*:\\s*\"([0-9a-fA-F]{128})\"");
+    private static final Pattern P_VERSION_TYPE = Pattern.compile("\"version_type\"\\s*:\\s*\"([^\"]+)\"");
 
     private final HotelsPlugin plugin;
     private final String currentVersion;
@@ -146,7 +147,13 @@ public class UpdateChecker implements Listener {
         if (body == null) {
             return;
         }
-        String version = firstMatch(P_VERSION, body);
+        // 只在正式版里取最新：Modrinth 的版本列表同时包含 beta / alpha，
+        // 若不过滤，发布测试版会让正式服自动替换到测试版。
+        String entry = latestReleaseEntry(body);
+        if (entry == null) {
+            return;
+        }
+        String version = firstMatch(P_VERSION, entry);
         if (version == null || compareVersions(version, currentVersion) <= 0) {
             return;
         }
@@ -164,9 +171,9 @@ public class UpdateChecker implements Listener {
 
         if (plugin.getConfig().getBoolean("update.auto-download", true)
                 && !version.equals(downloadedVersion)) {
-            String url = firstMatch(P_URL, body);
-            String fileName = firstMatch(P_FILENAME, body);
-            String sha512 = firstMatch(P_SHA512, body);
+            String url = firstMatch(P_URL, entry);
+            String fileName = firstMatch(P_FILENAME, entry);
+            String sha512 = firstMatch(P_SHA512, entry);
             if (url != null) {
                 download(url, fileName, version, sha512);
             } else {
@@ -323,6 +330,67 @@ public class UpdateChecker implements Listener {
                 sendNotify(p, version);
             }
         }, 40L);
+    }
+
+    /**
+     * 从版本列表里取出「第一个正式版」的 JSON 片段。
+     *
+     * <p>Modrinth 按发布时间倒序返回，因此第一个 release 即最新的正式版。
+     * 整个列表可能是 beta / alpha，此时返回 null，不做任何更新动作。</p>
+     */
+    private static String latestReleaseEntry(String body) {
+        for (String entry : topLevelObjects(body)) {
+            String type = firstMatch(P_VERSION_TYPE, entry);
+            if (type != null && "release".equalsIgnoreCase(type.trim())) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 拆分 JSON 数组里的顶层对象。
+     *
+     * <p>按字符扫描并跟踪大括号层级与字符串转义，避免版本对象内部的嵌套结构
+     * （依赖列表、文件列表）被误判为对象边界。</p>
+     */
+    private static List<String> topLevelObjects(String body) {
+        List<String> objects = new ArrayList<>();
+        int depth = 0;
+        int start = -1;
+        boolean inString = false;
+        boolean escaped = false;
+
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                inString = true;
+            } else if (c == '{') {
+                if (depth == 0) {
+                    start = i;
+                }
+                depth++;
+            } else if (c == '}') {
+                if (depth > 0) {
+                    depth--;
+                    if (depth == 0 && start >= 0) {
+                        objects.add(body.substring(start, i + 1));
+                        start = -1;
+                    }
+                }
+            }
+        }
+        return objects;
     }
 
     private static String firstMatch(Pattern pattern, String body) {
