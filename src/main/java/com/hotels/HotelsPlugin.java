@@ -213,6 +213,8 @@ public class HotelsPlugin extends JavaPlugin {
         if (updateChecker != null) {
             updateChecker.stop();
         }
+        // 若 update/ 里存在已校验的新包，在此刻覆盖当前插件 jar（覆盖失败则生成手动替换脚本）
+        com.hotels.update.UpdateInstaller.applyPending(this);
         if (roomStorage != null) {
             roomStorage.saveAll();
         }

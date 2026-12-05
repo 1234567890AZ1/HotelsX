@@ -76,6 +76,7 @@ public class UpdateChecker implements Listener {
     private static final Pattern P_VERSION = Pattern.compile("\"version_number\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern P_URL = Pattern.compile("\"url\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern P_FILENAME = Pattern.compile("\"filename\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern P_SHA512 = Pattern.compile("\"sha512\"\\s*:\\s*\"([0-9a-fA-F]{128})\"");
 
     private final HotelsPlugin plugin;
     private final String currentVersion;
@@ -165,8 +166,9 @@ public class UpdateChecker implements Listener {
                 && !version.equals(downloadedVersion)) {
             String url = firstMatch(P_URL, body);
             String fileName = firstMatch(P_FILENAME, body);
+            String sha512 = firstMatch(P_SHA512, body);
             if (url != null) {
-                download(url, fileName, version);
+                download(url, fileName, version, sha512);
             } else {
                 plugin.getLogger().warning("新版本 " + version + " 未找到下载地址，请手动前往 " + PROJECT_PAGE);
             }
@@ -175,9 +177,9 @@ public class UpdateChecker implements Listener {
 
     /**
      * 下载新版本 jar 到 plugins/HotelsX/update/，先写 .tmp 再原子改名，
-     * 下载失败不会留下损坏的半成品。
+     * 下载失败不会留下损坏的半成品；带 SHA-512 校验，校验失败直接丢弃。
      */
-    private void download(String url, String fileName, String version) {
+    private void download(String url, String fileName, String version, String expectedSha512) {
         Path dir = plugin.getDataFolder().toPath().resolve("update");
         String safeName = sanitizeFileName(fileName, "HotelsX-" + version + ".jar");
         Path target = dir.resolve(safeName);
@@ -205,7 +207,18 @@ public class UpdateChecker implements Listener {
             } finally {
                 conn.disconnect();
             }
+
+            String actual = sha512(tmp);
+            if (expectedSha512 != null && actual != null && !actual.equalsIgnoreCase(expectedSha512)) {
+                throw new IOException("SHA-512 校验失败，已丢弃下载文件");
+            }
+
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            if (actual != null) {
+                // 校验和随包保存，供插件禁用时替换前复核
+                Files.write(dir.resolve(safeName + ".sha512"),
+                        actual.getBytes(StandardCharsets.UTF_8));
+            }
             downloadedVersion = version;
             plugin.getLogger().info("新版本 " + version + " 已下载到 " + target + "，重启服务器后生效");
             notifyDownloaded(target);
@@ -315,6 +328,27 @@ public class UpdateChecker implements Listener {
     private static String firstMatch(Pattern pattern, String body) {
         Matcher m = pattern.matcher(body);
         return m.find() ? m.group(1) : null;
+    }
+
+    /** 计算文件的 SHA-512，失败时返回 null */
+    static String sha512(Path file) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-512");
+            byte[] buf = new byte[8192];
+            try (InputStream in = Files.newInputStream(file)) {
+                int n;
+                while ((n = in.read(buf)) != -1) {
+                    md.update(buf, 0, n);
+                }
+            }
+            StringBuilder sb = new StringBuilder(128);
+            for (byte b : md.digest()) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static String sanitizeFileName(String name, String fallback) {
